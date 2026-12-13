@@ -1,0 +1,39 @@
+{
+  "model": { "name": "Qwen4-35B-A3B-Abliterated" },
+  "modelProviders": {
+    "openai": [
+      {
+        "id": "Qwen4-35B-A3B-Abliterated",
+        "name": "Basalt local Qwen4 (persistent)",
+        "description": "Local Qwen4 on a LAN vLLM box; sessions persist via qwen sessions/daemon.",
+        "baseUrl": "http://192.168.68.72:8890/v1",
+        "wireApi": "chat-completions",
+        "envKey": "QWEN_LOCAL_KEY"
+      },
+      {
+        "id": "qwen3-coder",
+        "name": "Ollama local Qwen3 Coder",
+        "baseUrl": "http://localhost:11434/v1",
+        "wireApi": "chat-completions",
+        "envKey": "QWEN_LOCAL_KEY"
+      },
+      {
+        "id": "qwen4-responses-gw",
+        "name": "Qwen4 via Responses-API gateway",
+        "baseUrl": "http://127.0.0.1:8378/v1",
+        "wireApi": "responses",
+        "envKey": "QWEN_LOCAL_KEY"
+      },
+      {
+        "id": "qwen3-max",
+        "name": "DashScope Qwen3 Max (cloud)",
+        "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
+        "wireApi": "chat-completions",
+        "envKey": "DASHSCOPE_API_KEY"
+      }
+    ]
+  },
+  "env": {
+    "QWEN_LOCAL_KEY": "local-no-auth"
+  }
+}
