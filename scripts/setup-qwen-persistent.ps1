@@ -10,11 +10,11 @@
   4. Verifies the session persisted (qwen sessions list).
 
 .EXAMPLE
-  .\setup-qwen-persistent.ps1 -BaseUrl http://192.168.68.72:8890/v1 -Model Qwen4-35B-A3B-Abliterated
+  .\setup-qwen-persistent.ps1 -BaseUrl http://localhost:8000/v1 -Model qwen3-coder
 #>
 param(
-    [string]$BaseUrl = "http://192.168.68.72:8890/v1",
-    [string]$Model   = "Qwen4-35B-A3B-Abliterated",
+    [string]$BaseUrl = "http://localhost:8000/v1",
+    [string]$Model   = "qwen3-coder",
     [string]$Name    = "Local Qwen (persistent)",
     [ValidateSet("chat-completions", "responses")]
     [string]$WireApi = "chat-completions",

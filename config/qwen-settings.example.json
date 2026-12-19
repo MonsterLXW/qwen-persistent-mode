@@ -1,12 +1,12 @@
 {
-  "model": { "name": "Qwen4-35B-A3B-Abliterated" },
+  "model": { "name": "qwen3-coder" },
   "modelProviders": {
     "openai": [
       {
-        "id": "Qwen4-35B-A3B-Abliterated",
-        "name": "Basalt local Qwen4 (persistent)",
-        "description": "Local Qwen4 on a LAN vLLM box; sessions persist via qwen sessions/daemon.",
-        "baseUrl": "http://192.168.68.72:8890/v1",
+        "id": "my-vllm",
+        "name": "Local vLLM Qwen (persistent)",
+        "description": "Any OpenAI-compatible vLLM box (LAN or tunnel); sessions persist via qwen sessions/daemon.",
+        "baseUrl": "http://localhost:8000/v1",
         "wireApi": "chat-completions",
         "envKey": "QWEN_LOCAL_KEY"
       },
@@ -30,6 +30,14 @@
         "baseUrl": "https://dashscope.aliyuncs.com/compatible-mode/v1",
         "wireApi": "chat-completions",
         "envKey": "DASHSCOPE_API_KEY"
+      },
+      {
+        "id": "doge-ai",
+        "name": "DOGE AI (workers.dev via local adapter)",
+        "description": "DOGE AI Workers API through scripts/doge-ai-adapter.js (OpenAI shim on 127.0.0.1:8902). Start with scripts/run-doge-ai-adapter.ps1 -Daemon. Models: auto/fast/thinking.",
+        "baseUrl": "http://127.0.0.1:8902/v1",
+        "wireApi": "chat-completions",
+        "envKey": "QWEN_LOCAL_KEY"
       }
     ]
   },

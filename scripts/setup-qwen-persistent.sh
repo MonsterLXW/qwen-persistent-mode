@@ -7,8 +7,8 @@
 # -> verify the session persisted.
 set -euo pipefail
 
-BASE_URL="http://192.168.68.72:8890/v1"
-MODEL="Qwen4-35B-A3B-Abliterated"
+BASE_URL="http://localhost:8000/v1"
+MODEL="qwen3-coder"
 NAME="Local Qwen (persistent)"
 WIRE_API="chat-completions"
 

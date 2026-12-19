@@ -23,12 +23,16 @@ Tested with qwen-code 0.29.10.
 ## Quick start
 
 ```powershell
-# Windows (PowerShell): writes/merges ~/.qwen/settings.json, smoke-tests,
-# and verifies the session saved. Defaults point at a LAN vLLM box.
-./scripts/setup-qwen-persistent.ps1 -BaseUrl http://192.168.68.72:8890/v1 -Model Qwen4-35B-A3B-Abliterated
+# One-liner (no clone needed) — works with zero arguments; defaults target
+# a local OpenAI-compatible server (e.g. vLLM / Ollama / LM Studio):
+#   Windows (PowerShell):
+& ([scriptblock]::Create((irm https://raw.githubusercontent.com/MonsterLXW/qwen-persistent-mode/main/scripts/setup-qwen-persistent.ps1 -UseBasicParsing)))
+#   Linux / macOS / WSL:
+curl -fsSL https://raw.githubusercontent.com/MonsterLXW/qwen-persistent-mode/main/scripts/setup-qwen-persistent.sh | bash
 
-# Linux / macOS / WSL:
-./scripts/setup-qwen-persistent.sh --base-url http://localhost:8000/v1 --model qwen3-coder
+# Or from a clone, with your own endpoint/model:
+./scripts/setup-qwen-persistent.ps1 -BaseUrl http://localhost:8000/v1 -Model qwen3-coder
+./scripts/setup-qwen-persistent.sh  --base-url http://localhost:8000/v1 --model qwen3-coder
 ```
 
 Then:
@@ -48,13 +52,13 @@ with a custom endpoint:
 
 ```jsonc
 {
-  "model": { "name": "Qwen4-35B-A3B-Abliterated" },
+  "model": { "name": "qwen3-coder" },
   "modelProviders": {
     "openai": [
       {
-        "id": "Qwen4-35B-A3B-Abliterated",
-        "name": "Basalt local Qwen4 (persistent)",
-        "baseUrl": "http://192.168.68.72:8890/v1",   // any OpenAI-compatible /v1
+        "id": "qwen3-coder",
+        "name": "Local Qwen (persistent)",
+        "baseUrl": "http://localhost:8000/v1",       // any OpenAI-compatible /v1
         "wireApi": "chat-completions",               // or "responses"
         "envKey": "QWEN_LOCAL_KEY"                   // key read from this env var
       }
@@ -100,3 +104,53 @@ The setup scripts do exactly this and print the session id they created.
   Live Voice); user/system settings win.
 - Node 24 works; Node 26 recommended for lower peak memory during shell
   safety checks.
+
+## DOGE AI provider (workers.dev)
+
+`scripts/doge-ai-adapter.js` is a zero-dependency OpenAI-wire shim in front of
+the DOGE AI Workers API. It exposes the full doge-ai capability set:
+
+| Adapter route          | Upstream            | Notes                                        |
+|------------------------|---------------------|----------------------------------------------|
+| `POST /v1/chat/completions` | `/api/chat`   | JSON + SSE; persona injection; sources stripped |
+| `POST /v1/images/generations` | `/api/image` | `{prompt}` → `{data:[{url: data-url}]}`     |
+| `POST /v1/images/edits`     | `/api/image/edit` | `{prompt, image}` (base64/data-url); upstream edit endpoint currently 502s (known bug) |
+| `GET /v1/search?q=`         | `/api/search`  | returns `{results:[{title,url,…}]}` as-is    |
+| `GET /v1/models`            | —               | catalog: auto/fast/thinking/gemini/groq/openrouter with descriptions |
+| `GET /`                      | —             | capabilities manifest                        |
+
+Baked-in behaviors (verified 2026-12-15):
+- prepends a neutral-GLM persona system message (`DOGE_AI_SYSTEM` env overrides, `""` disables);
+- flattens OpenAI content-parts arrays to plain text;
+- generic model names default to `thinking` (`ADAPTER_DEFAULT_MODEL` env);
+- sends `advanced:{search:false}` by default (client `advanced` merges over it);
+- strips doge-ai's auto-appended `**Sources …**` footers from JSON and SSE replies.
+
+```powershell
+./scripts/run-doge-ai-adapter.ps1 -Daemon     # windowless on 127.0.0.1:8902
+# ~/.qwen/settings.json: model.name "doge-ai", provider baseUrl http://127.0.0.1:8902/v1
+qwen -p "hello"                                # session persists like any provider
+```
+
+Upstream chat is anonymous (no key). Env: `ADAPTER_PORT`, `DOGE_AI_BASE`,
+`DOGE_AI_SYSTEM`, `ADAPTER_DEFAULT_MODEL`. Switch qwen's default back by
+setting `model.name` to another provider id (e.g. `qwen3-coder`).
+
+### Agentic mode (tools) — verified 2026-12-15
+
+doge-ai has no native function calling, so the adapter emulates the OpenAI
+tools protocol:
+
+- `tools` / `tool_choice` are translated into a strict-JSON tool protocol
+  injected into the system persona (`{"tool": "<name>", "arguments": {...}}`);
+- replies are parsed back (strict JSON, fenced JSON, or first balanced `{…}`;
+  bare schema objects attribute to the forced/single tool name) into proper
+  `tool_calls` + `finish_reason:"tool_calls"` — works in JSON and SSE modes
+  (SSE buffers the reply, then emits one decision delta);
+- `role:"tool"` results are annotated as user messages (doge-ai doesn't know
+  the tool role).
+- **Provider failover:** quota-exhausted or 5xx routes automatically retry on
+  backup providers (`<model>` → openrouter → groq → fast) so qwen sessions
+  survive doge-ai quota walls instead of stalling on 502s.
+
+Debug: run with `ADAPTER_DEBUG=1` to log request keys/tools/roles per call.
